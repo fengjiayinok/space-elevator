@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <title>流浪地球 · 太空电梯</title>
+  <meta name="description" content="流浪地球主题太空电梯互动体验：第一视角随升降舱从赤道海面基地升至地球同步轨道。" />
+  <script type="module" crossorigin src="./assets/index-CMAVBAT8.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/three-BBBDxaO9.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-Bsl67uGK.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <canvas id="scene" aria-label="太空电梯舱内第一视角"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- 标识区：反白版，净空 X = 标识短边 1/4 -->
+    <header class="brand">
+      <img class="brand-we" data-logo="we3" alt="流浪地球3" />
+      <span class="brand-sep" aria-hidden="true"></span>
+      <img class="brand-se" data-logo="se" alt="Space Elevator · Joint Research Base UEG Gabon" />
+    </header>
+
+    <!-- 段位播报 -->
+    <div class="announce" id="announce" role="status" aria-live="polite">
+      <b id="announceId"></b><span id="announceText"></span>
+    </div>
+
+    <!-- 左侧高度刻度尺：S0–S6 七段，按行程时间排布 -->
+    <nav class="ruler" id="ruler" aria-label="高度段刻度">
+      <div class="ruler-track">
+        <div class="ruler-fill" id="rulerFill"></div>
+        <i class="ruler-dot" id="rulerDot"></i>
+      </div>
+      <div class="ruler-segs" id="rulerSegs"></div>
+    </nav>
+
+    <!-- 段说明 -->
+    <section class="seg-note" id="segNote">
+      <div class="seg-note-head">
+        <span class="id" id="noteId">S0</span>
+        <span class="nm" id="noteName">地面基地</span>
+        <span class="rg" id="noteRange">0 – 2 km</span>
+      </div>
+      <p id="noteBody"></p>
+    </section>
+
+    <!-- 长按上升（方案 B） -->
+    <div class="hold-wrap" id="holdWrap">
+      <span class="hold-pulse" id="holdPulse" aria-hidden="true"></span>
+      <button class="hold" id="ascendBtn" aria-label="长按上升">
+        <span class="hold-energy" aria-hidden="true"></span>
+        <svg class="hold-ring" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="hold-ring-bg" cx="22" cy="22" r="19" />
+          <circle class="hold-ring-fg" id="holdRing" cx="22" cy="22" r="19" />
+        </svg>
+        <span class="hold-text">
+          <b id="holdLabel">长按上升</b>
+          <i id="holdSub">PRESS &amp; HOLD · 空格键</i>
+        </span>
+      </button>
+    </div>
+
+    <!-- 底部进度条：点击跳段 -->
+    <footer class="controls">
+      <div class="progress-meta">
+        <span>ASCENT · 行程进度（时间压缩刻度）</span>
+        <span id="progressValue">0.0%</span>
+      </div>
+      <div class="progress-hit" id="progressTrack" role="slider" aria-label="行程进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="progress-line"></div>
+        <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-ticks" id="progressTicks"></div>
+      </div>
+    </footer>
+
+    <!-- 右侧仪表盘 -->
+    <aside class="panel" id="panel">
+      <div class="panel-head">
+        <span>SYS · ELEV</span>
+        <span class="live"><i></i>LIVE</span>
+      </div>
+
+      <section class="panel-main">
+        <div class="label">ALTITUDE · 高度</div>
+        <div class="alt"><span id="altValue">0.00</span><span class="unit">km</span></div>
+        <div class="seg">
+          <span class="id" id="segId">S0</span>
+          <span class="nm" id="segName">地面基地</span>
+          <span class="pct" id="segPct">0%</span>
+        </div>
+        <div class="seg-bar"><i id="segBar"></i></div>
+      </section>
+
+      <dl class="data">
+        <div><dt>垂直速度<small>设定值</small></dt><dd><span id="vValue">0</span><em>km/h</em></dd></div>
+        <div><dt>距地心</dt><dd><span id="rValue">6,371</span><em>km</em></dd></div>
+        <div><dt>等效重力</dt><dd><span id="gValue">1.00</span><em>g</em></dd></div>
+        <div><dt>气压</dt><dd><span id="pValue">101.3</span><em id="pUnit">kPa</em></dd></div>
+        <div><dt>环境温度</dt><dd><span id="tValue">+15</span><em>°C</em></dd></div>
+        <div><dt>缆绳张力<small>示意模型</small></dt><dd><span id="tensionValue">0.0</span><em>MN</em></dd></div>
+        <div><dt>距同步轨道</dt><dd><span id="geoValue">35,786</span><em>km</em></dd></div>
+        <div><dt>预计到达</dt><dd><span id="etaValue">00:00</span><em>h</em></dd></div>
+      </dl>
+
+      <section class="panel-foot">
+        <div class="compress"><span>时间压缩</span><b id="compressValue">×1.0</b></div>
+        <div class="clock"><span>任务用时</span><b id="elapsedValue">00:00</b></div>
+        <p class="disclaimer">画面为时间压缩演示。高度、气压、温度按标准大气计算；速度为设定值，张力为示意模型。</p>
+      </section>
+
+      <div class="foot-note">
+        字体：寒蝉无机体 / 点阵宋体圆 / Montserrat<br />
+        数字端 sRGB · 品牌色 #FF3107 · 标识为反白版
+      </div>    </aside>
+
+    <!-- 开场页 -->
+    <div class="intro" id="intro">
+      <div class="intro-inner">
+        <img class="intro-logo" data-logo="we3" alt="流浪地球3" />
+        <div class="intro-rule"></div>
+        <div class="intro-kicker">JOINT RESEARCH BASE · UEG GABON</div>
+        <h1 class="intro-title">太空电梯</h1>
+        <div class="intro-sub">THE WANDERING EARTH · SPACE ELEVATOR</div>
+        <p class="intro-desc">
+          系好安全带。你将从赤道海面基地出发，沿 35,786 公里的缆绳升至地球同步轨道。<br />
+          舷窗外的大气、云海与星空，会随高度逐段改写。
+        </p>
+        <div class="intro-controls">
+          <div><b>长按</b>上升 · 松手悬停</div>
+          <div><b>拖拽</b>环视舱外</div>
+          <div><b>滚轮</b>缩放视角</div>
+          <div><b>点击刻度</b>跳转高度段</div>
+        </div>
+        <button class="intro-start" id="startBtn" disabled>载入中</button>
+        <div class="intro-foot">
+          字体：寒蝉无机体 / 点阵宋体圆 / Montserrat<br />
+          画面为时间压缩演示，仪表盘读数为真实物理量
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
